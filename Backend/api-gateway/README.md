@@ -18,7 +18,10 @@ Client
   ▼
 API Gateway (8080)
   ├── /candidats/** ──► candidat-service (8081, ...)
-  └── /jobs/**      ──► job-service      (8082, ...)
+  ├── /jobs/**      ──► job-service      (8082, ...)
+├── /mic1/candidates/** ──► candidat-service (atelier)
+├── /api/jobs/** ────────► job-service      (atelier)
+  └── /mic3/candidature/** ──► candidature-service (8085)
 ```
 
 La Gateway permet :
@@ -92,6 +95,13 @@ Le projet implémente **les deux méthodes** pour **les deux approches**, via de
 |---|---|---|---|
 | `/candidats/**` | candidat-service | `http://localhost:8081` | `lb://candidat-service` |
 | `/jobs/**` | job-service | `http://localhost:8082` | `lb://job-service` |
+| `/mic1/candidates/**` | candidat-service (atelier) | — | `lb://candidat-service` |
+| `/api/jobs/**` | job-service (atelier) | — | `lb://job-service` |
+| `/mic3/candidature/**` | candidature-service | — | `lb://candidature-service` |
+
+La route candidature est protégée par Resilience4j. Si le service est indisponible ou
+son circuit est ouvert, la Gateway retourne `503 Service Unavailable` depuis
+`/fallback/candidature`.
 
 ---
 
@@ -296,3 +306,19 @@ spring.cloud.gateway.server.webflux.routes[2].predicates[0]=Path=/meetings/**
 | Routes ignorées | Ancien préfixe `spring.cloud.gateway.routes` | Utiliser `spring.cloud.gateway.server.webflux.routes` |
 | `Spring MVC found on classpath` | Starter MVC ajouté | Retirer `spring-boot-starter-webmvc`, la Gateway est réactive |
 | Port 8080 occupé | Autre application | `--server.port=8090` |
+
+---
+
+## 10. Captures de validation de l'atelier candidature
+
+### Services enregistrés dans Eureka
+
+![Tableau Eureka avec candidat, candidature et job en statut UP](../../captures/eureka-dashboard.png)
+
+### Création réussie — HTTP 201
+
+![Réponse HTTP 201 lors de la création d'une candidature](../../captures/candidature-post-201.png)
+
+### Candidature en doublon — HTTP 409
+
+![Réponse HTTP 409 lors d'une candidature en doublon](../../captures/candidature-doublon-409.png)

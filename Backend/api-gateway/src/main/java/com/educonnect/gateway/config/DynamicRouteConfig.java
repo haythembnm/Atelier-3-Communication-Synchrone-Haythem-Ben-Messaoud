@@ -26,6 +26,12 @@ public class DynamicRouteConfig {
                 .route("job-dynamic", route -> route
                         .path("/jobs/**")
                         .uri("lb://job-service"))
+                .route("candidature-dynamic", route -> route
+                        .path("/mic3/candidature/**")
+                        .filters(filters -> filters.circuitBreaker(config -> config
+                                .setName("candidatureService")
+                                .setFallbackUri("forward:/fallback/candidature")))
+                        .uri("lb://candidature-service"))
                 .build();
     }
 }
